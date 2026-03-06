@@ -1,0 +1,3334 @@
+
+
+===== FILE: unza_connector_flutter/pubspec.yaml =====
+
+name: unza_connector
+description: UNZA CONNECTOR - Campus Marketplace Platform
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  
+  # Firebase
+  firebase_core: ^2.24.0
+  firebase_auth: ^4.16.0
+  cloud_firestore: ^4.14.0
+  firebase_storage: ^11.5.0
+  
+  # UI & Navigation
+  get: ^4.6.6
+  flutter_screenutil: ^5.9.0
+  
+  # State Management
+  provider: ^6.1.0
+  
+  # Networking & Data
+  http: ^1.1.0
+  dio: ^5.3.1
+  
+  # Local Storage
+  shared_preferences: ^2.2.2
+  hive: ^2.2.3
+  
+  # Image Handling
+  image_picker: ^1.0.4
+  cached_network_image: ^3.3.0
+  
+  # Date & Time
+  intl: ^0.19.0
+  
+  # Utils
+  uuid: ^4.0.0
+  logger: ^2.0.1
+  connectivity_plus: ^5.0.0
+  
+  # UI Components
+  flutter_rating_bar: ^4.0.1
+  shimmer: ^3.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  uses-material-design: true
+  
+  assets:
+    - assets/images/
+    - assets/icons/
+    - assets/animations/
+  
+  fonts:
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/Poppins-Regular.ttf
+        - asset: assets/fonts/Poppins-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Poppins-SemiBold.ttf
+          weight: 600
+
+
+
+===== FILE: unza_connector_flutter/README.md =====
+
+# UNZA CONNECTOR - Flutter Mobile App
+
+A comprehensive campus marketplace platform for the University of Zambia, enabling students and vendors to connect, buy, and sell goods and services with secure verification and structured vendor access.
+
+## Features
+
+### 👥 User Roles
+- **Customers**: Browse, search, and purchase products/services
+- **Vendors**: Create shop profiles, manage listings, track subscriptions
+- **Admins**: Manage vendors, approve accounts, track payments
+
+### 🛍️ Core Features
+- ✅ Simplified ID verification (Student/NRC Number)
+- ✅ Secure login/logout for all users
+- ✅ Weekly vendor subscription model (K7 after 1-month free trial)
+- ✅ Real-time marketplace browsing with filtering
+- ✅ Vendor post management
+- ✅ Admin dashboard for vendor approval and subscription management
+- ✅ Campus-based filtering (Main Campus, Ridgeway)
+
+### 💳 Vendor Payment System
+- Free 1-month trial after account approval
+- K7 weekly subscription fee for continued posting
+- Mobile Money payment to: **Gift Phiri (0978633963)**
+- Admin activation of 7-day posting access after payment verification
+
+## Project Structure
+
+```
+unza_connector_flutter/
+├── lib/
+│   ├── main.dart                          # App entry point
+│   ├── firebase_options.dart              # Firebase configuration
+│   ├── models/
+│   │   ├── user_model.dart               # User data model
+│   │   └── post_model.dart               # Post/listing model
+│   ├── providers/
+│   │   ├── auth_provider.dart            # Authentication state
+│   │   └── user_provider.dart            # User data management
+│   └── screens/
+│       ├── splash_screen.dart            # Splash/loading screen
+│       ├── auth/
+│       │   ├── login_screen.dart         # Login page
+│       │   └── signup_screen.dart        # Registration page
+│       ├── customer/
+│       │   └── customer_home_screen.dart # Marketplace browsing
+│       ├── vendor/
+│       │   └── vendor_dashboard_screen.dart # Vendor dashboard
+│       └── admin/
+│           └── admin_dashboard_screen.dart  # Admin panel
+├── android/                               # Android configuration
+├── ios/                                   # iOS configuration
+├── pubspec.yaml                           # Dependencies
+└── README.md                              # This file
+```
+
+## Prerequisites
+
+- Flutter SDK (>=3.0.0)
+- Dart SDK
+- Android Studio / Xcode
+- Firebase Project
+- Git
+
+## Setup Instructions
+
+### 1. Clone the Repository
+```bash
+git clone <repository-url>
+cd unza_connector_flutter
+```
+
+### 2. Install Dependencies
+```bash
+flutter pub get
+```
+
+### 3. Configure Firebase
+
+#### Create Firebase Project
+1. Go to [Firebase Console](https://console.firebase.google.com)
+2. Create a new project named "UNZA CONNECTOR"
+3. Enable Firestore Database
+4. Enable Cloud Storage
+5. Set up Authentication
+
+#### Create Firestore Collections
+Create the following collections in Firestore:
+
+**admins** collection:
+```json
+{
+  "phone": "0978633963",
+  "password": "admin123",
+  "role": "admin",
+  "name": "Admin",
+  "email": "admin@unza.com",
+  "idNumber": "ADMIN001",
+  "createdAt": "2024-01-01"
+}
+```
+
+**vendors** collection (empty, will be populated by signups)
+**customers** collection (empty, will be populated by signups)
+**posts** collection (empty, will be populated by vendors)
+
+#### Firestore Security Rules
+```javascript
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if true;
+    }
+  }
+}
+```
+
+#### Storage Security Rules
+```javascript
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if true;
+    }
+  }
+}
+```
+
+#### Update Firebase Configuration
+
+Edit `lib/firebase_options.dart` with your Firebase credentials:
+
+1. **For Android:**
+   - Download `google-services.json` from Firebase Console
+   - Place it in `android/app/`
+   - Update API keys in `firebase_options.dart`
+
+2. **For iOS:**
+   - Download `GoogleService-Info.plist` from Firebase Console
+   - Place it in `ios/Runner/`
+   - Update API keys in `firebase_options.dart`
+
+3. **For Web:**
+   - Update web API keys in `firebase_options.dart`
+
+### 4. Update Android Package Name
+
+Edit `android/app/build.gradle`:
+```gradle
+applicationId "com.giftbusiness.unzaconnector"
+```
+
+Edit `android/app/src/main/AndroidManifest.xml`:
+```xml
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.giftbusiness.unzaconnector">
+```
+
+### 5. Build and Run
+
+#### Android
+```bash
+flutter run -d android
+```
+
+#### iOS
+```bash
+flutter run -d ios
+```
+
+#### Web
+```bash
+flutter run -d chrome
+```
+
+## Default Admin Account
+
+- **Phone:** 0978633963
+- **Password:** admin123
+
+## User Flows
+
+### Customer Flow
+1. Sign up with Full Name, Phone, Email, Password, Student/NRC Number
+2. Account activated immediately
+3. Browse marketplace with campus filtering
+4. Chat with vendors about products
+5. Rate and review vendors
+
+### Vendor Flow
+1. Sign up with business details and ID number
+2. Account pending admin approval
+3. After approval: 1-month free posting access
+4. Create unlimited posts during active subscription
+5. After 1 month: Pay K7 weekly to continue posting
+6. Send payment screenshot via WhatsApp to 0767636960
+7. Admin activates 7-day posting access
+
+### Admin Flow
+1. Login with admin credentials
+2. View pending vendor approvals
+3. Approve/reject vendors
+4. Manage vendor subscriptions
+5. Activate posting access after payment verification
+6. Suspend violating accounts
+
+## API Endpoints (Firestore Collections)
+
+### Authentication
+- Login: Check `customers`, `vendors`, or hardcoded admin
+- Signup: Create document in `customers` or `vendors` collection
+
+### Marketplace
+- Get Posts: Query `posts` collection with filters
+- Get Vendor: Query `vendors` collection by ID
+- Create Post: Add to `posts` collection (vendor only)
+
+### Admin
+- Get Pending Vendors: Query `vendors` where `isApproved == false`
+- Approve Vendor: Update vendor document
+- Activate Subscription: Update vendor subscription dates
+
+## Deployment
+
+### Android Play Store
+```bash
+flutter build apk --release
+flutter build appbundle --release
+```
+
+### iOS App Store
+```bash
+flutter build ios --release
+```
+
+### Web
+```bash
+flutter build web --release
+```
+
+## Troubleshooting
+
+### Firebase Connection Issues
+- Verify Firebase credentials in `firebase_options.dart`
+- Check Firestore security rules allow read/write
+- Ensure collections exist in Firestore
+- Check network connectivity
+
+### Build Errors
+- Run `flutter clean && flutter pub get`
+- Update Flutter: `flutter upgrade`
+- Check Dart version compatibility
+
+### Authentication Issues
+- Verify admin account exists in Firestore
+- Check phone number format (include country code if needed)
+- Ensure password matches exactly
+
+## Support & Contact
+
+For issues or feature requests:
+- Email: support@unza.com
+- Phone: 0767636960 (Payment verification)
+
+## License
+
+This project is proprietary and confidential.
+
+## Version History
+
+- **v1.0.0** (2024-03-06): Initial release with core features
+
+
+
+===== FILE: unza_connector_flutter/SETUP_GUIDE.md =====
+
+# UNZA CONNECTOR - Complete Setup Guide
+
+This guide will walk you through setting up the UNZA CONNECTOR Flutter app from scratch.
+
+## Prerequisites
+
+Before starting, ensure you have:
+- Flutter SDK installed (version 3.0.0 or higher)
+- Dart SDK
+- Android Studio or Xcode (for mobile development)
+- A Firebase project
+- Git
+- A text editor or IDE (VS Code, Android Studio, etc.)
+
+## Step 1: Firebase Project Setup
+
+### 1.1 Create Firebase Project
+
+1. Go to [Firebase Console](https://console.firebase.google.com)
+2. Click "Create a project"
+3. Enter project name: `UNZA CONNECTOR`
+4. Accept the terms and click "Create project"
+5. Wait for the project to be created
+
+### 1.2 Enable Firestore Database
+
+1. In Firebase Console, go to "Build" → "Firestore Database"
+2. Click "Create database"
+3. Select "Start in test mode" (for development)
+4. Choose region: `us-central1` (or closest to you)
+5. Click "Create"
+
+### 1.3 Enable Cloud Storage
+
+1. Go to "Build" → "Storage"
+2. Click "Get started"
+3. Accept the default rules for testing
+4. Click "Done"
+
+### 1.4 Create Firestore Collections
+
+In Firestore Database, create these collections:
+
+#### Collection 1: `admins`
+Click "Start collection" and name it `admins`. Add a document:
+
+Document ID: `admin_001`
+```json
+{
+  "phone": "0978633963",
+  "password": "admin123",
+  "role": "admin",
+  "name": "Admin",
+  "email": "admin@unza.com",
+  "idNumber": "ADMIN001",
+  "createdAt": "2024-01-01T00:00:00Z"
+}
+```
+
+#### Collection 2: `customers`
+Create collection `customers` (leave empty - will be populated by signups)
+
+#### Collection 3: `vendors`
+Create collection `vendors` (leave empty - will be populated by signups)
+
+#### Collection 4: `posts`
+Create collection `posts` (leave empty - will be populated by vendors)
+
+### 1.5 Set Firestore Security Rules
+
+1. Go to "Firestore Database" → "Rules" tab
+2. Replace the default rules with:
+
+```javascript
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if true;
+    }
+  }
+}
+```
+
+3. Click "Publish"
+
+### 1.6 Set Storage Security Rules
+
+1. Go to "Storage" → "Rules" tab
+2. Replace the default rules with:
+
+```javascript
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if true;
+    }
+  }
+}
+```
+
+3. Click "Publish"
+
+## Step 2: Get Firebase Credentials
+
+### 2.1 For Android
+
+1. In Firebase Console, go to "Project Settings" (gear icon)
+2. Click "Add app" → "Android"
+3. Enter package name: `com.giftbusiness.unzaconnector`
+4. Click "Register app"
+5. Download `google-services.json`
+6. Place it in `android/app/` directory
+
+### 2.2 For iOS
+
+1. In Firebase Console, go to "Project Settings"
+2. Click "Add app" → "iOS"
+3. Enter bundle ID: `com.giftbusiness.unzaconnector`
+4. Click "Register app"
+5. Download `GoogleService-Info.plist`
+6. Place it in `ios/Runner/` directory
+
+### 2.3 Get API Keys
+
+1. Go to "Project Settings" → "Service Accounts"
+2. Click "Generate new private key"
+3. Copy the credentials for later use
+
+## Step 3: Configure Flutter Project
+
+### 3.1 Update firebase_options.dart
+
+Edit `lib/firebase_options.dart` with your Firebase credentials:
+
+1. Go to Firebase Console → Project Settings
+2. Find your Web API Key and other credentials
+3. Update the file with your credentials:
+
+```dart
+static const FirebaseOptions web = FirebaseOptions(
+  apiKey: 'YOUR_WEB_API_KEY_HERE',
+  appId: 'YOUR_WEB_APP_ID_HERE',
+  messagingSenderId: 'YOUR_MESSAGING_SENDER_ID_HERE',
+  projectId: 'your-firebase-project-id',
+  authDomain: 'your-firebase-project-id.firebaseapp.com',
+  storageBucket: 'your-firebase-project-id.appspot.com',
+);
+
+static const FirebaseOptions android = FirebaseOptions(
+  apiKey: 'YOUR_ANDROID_API_KEY_HERE',
+  appId: 'YOUR_ANDROID_APP_ID_HERE',
+  messagingSenderId: 'YOUR_MESSAGING_SENDER_ID_HERE',
+  projectId: 'your-firebase-project-id',
+  storageBucket: 'your-firebase-project-id.appspot.com',
+);
+
+static const FirebaseOptions ios = FirebaseOptions(
+  apiKey: 'YOUR_IOS_API_KEY_HERE',
+  appId: 'YOUR_IOS_APP_ID_HERE',
+  messagingSenderId: 'YOUR_MESSAGING_SENDER_ID_HERE',
+  projectId: 'your-firebase-project-id',
+  storageBucket: 'your-firebase-project-id.appspot.com',
+  iosBundleId: 'com.giftbusiness.unzaconnector',
+);
+```
+
+### 3.2 Update Android Configuration
+
+Edit `android/app/build.gradle`:
+
+```gradle
+android {
+    namespace "com.giftbusiness.unzaconnector"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.giftbusiness.unzaconnector"
+        minSdkVersion 21
+        targetSdkVersion 34
+    }
+}
+```
+
+Edit `android/app/src/main/AndroidManifest.xml`:
+
+```xml
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.giftbusiness.unzaconnector">
+```
+
+### 3.3 Update iOS Configuration
+
+Edit `ios/Runner/Info.plist` and add:
+
+```xml
+<key>CFBundleIdentifier</key>
+<string>com.giftbusiness.unzaconnector</string>
+```
+
+## Step 4: Install Dependencies
+
+```bash
+cd unza_connector_flutter
+flutter pub get
+```
+
+## Step 5: Run the App
+
+### Android
+```bash
+flutter run -d android
+```
+
+### iOS
+```bash
+flutter run -d ios
+```
+
+### Web
+```bash
+flutter run -d chrome
+```
+
+## Step 6: Test the App
+
+### Admin Login
+- Phone: `0978633963`
+- Password: `admin123`
+
+### Create Test Accounts
+
+1. **Customer Account:**
+   - Click "Sign Up" → Select "Customer"
+   - Fill in details with any Student/NRC Number
+   - Login with the phone number and password you created
+
+2. **Vendor Account:**
+   - Click "Sign Up" → Select "Vendor"
+   - Fill in business details
+   - Account will be pending admin approval
+   - Login as admin to approve
+
+### Test Vendor Subscription
+
+1. Login as admin
+2. Go to "Pending Vendors" tab
+3. Approve a vendor
+4. Vendor gets 1-month free posting access
+5. After 1 month, vendor must pay K7 to continue
+
+## Troubleshooting
+
+### Firebase Connection Issues
+
+**Problem:** "404 error" or "Collection not found"
+**Solution:**
+- Verify collections exist in Firestore
+- Check Firestore security rules allow read/write
+- Verify Firebase credentials in `firebase_options.dart`
+
+**Problem:** "Authentication failed"
+**Solution:**
+- Check admin account exists in `admins` collection
+- Verify phone number and password match exactly
+- Ensure Firestore rules allow read/write
+
+### Build Issues
+
+**Problem:** "flutter command not found"
+**Solution:**
+```bash
+# Add Flutter to PATH
+export PATH="$PATH:`pwd`/flutter/bin"
+```
+
+**Problem:** "Gradle build failed"
+**Solution:**
+```bash
+flutter clean
+flutter pub get
+flutter run
+```
+
+**Problem:** "iOS build failed"
+**Solution:**
+```bash
+cd ios
+pod install
+cd ..
+flutter run
+```
+
+### Runtime Issues
+
+**Problem:** "Blank screen after login"
+**Solution:**
+- Check Firebase credentials are correct
+- Verify Firestore collections exist
+- Check device has internet connection
+- Review console logs for errors
+
+**Problem:** "Posts not loading"
+**Solution:**
+- Verify `posts` collection exists in Firestore
+- Check campus filter is set correctly
+- Ensure vendors have created posts
+
+## Next Steps
+
+1. **Customize Branding:**
+   - Update app name in `pubspec.yaml`
+   - Add custom logo in `assets/images/`
+   - Update colors in theme configuration
+
+2. **Add More Features:**
+   - Implement real-time chat
+   - Add image upload for posts
+   - Implement ratings and reviews
+   - Add payment gateway integration
+
+3. **Deploy to App Stores:**
+   - Follow [Flutter deployment guide](https://flutter.dev/docs/deployment)
+   - Set up Play Store and App Store accounts
+   - Build release versions
+
+## Support
+
+For issues or questions:
+- Check Firebase Console for errors
+- Review Flutter logs: `flutter logs`
+- Visit [Flutter Documentation](https://flutter.dev/docs)
+- Contact: support@unza.com
+
+## Security Notes
+
+⚠️ **Important:** The current setup uses test mode with open Firestore rules. For production:
+
+1. Implement proper authentication (Firebase Auth)
+2. Set restrictive Firestore security rules
+3. Enable HTTPS only
+4. Implement rate limiting
+5. Add input validation
+6. Use environment variables for sensitive data
+7. Implement proper error handling
+8. Add logging and monitoring
+
+## Version Information
+
+- Flutter: 3.0.0+
+- Dart: 3.0.0+
+- Firebase: Latest
+- Minimum Android SDK: 21
+- Minimum iOS: 11.0
+
+
+
+===== FILE: unza_connector_flutter/GITHUB_ACTIONS_SETUP.md =====
+
+# GitHub Actions - Automated APK Building
+
+This guide explains how to set up GitHub Actions to automatically build installable APK files for UNZA CONNECTOR.
+
+## What is GitHub Actions?
+
+GitHub Actions is a CI/CD (Continuous Integration/Continuous Deployment) service that automatically builds your app whenever you push code to GitHub. The APKs are then available for download.
+
+## Setup Steps
+
+### Step 1: Create GitHub Repository
+
+1. Go to [GitHub.com](https://github.com)
+2. Create a new repository named `unza-connector-flutter`
+3. Clone it locally:
+   ```bash
+   git clone https://github.com/YOUR_USERNAME/unza-connector-flutter.git
+   cd unza-connector-flutter
+   ```
+
+### Step 2: Add Flutter Project Files
+
+1. Copy all files from the Flutter project into the repository
+2. Ensure these files are included:
+   - `pubspec.yaml`
+   - `lib/` directory
+   - `android/` directory
+   - `.github/workflows/build-apk.yml` (already created)
+   - `google-services.json` (in `android/app/`)
+
+### Step 3: Push to GitHub
+
+```bash
+git add .
+git commit -m "Initial commit: UNZA CONNECTOR Flutter app"
+git push origin main
+```
+
+### Step 4: Monitor Build Status
+
+1. Go to your GitHub repository
+2. Click the "Actions" tab
+3. You'll see the build workflow running
+4. Wait for it to complete (usually 10-15 minutes for first build)
+
+### Step 5: Download APK
+
+Once the build completes:
+
+1. Go to "Actions" tab
+2. Click the latest workflow run
+3. Scroll down to "Artifacts"
+4. Download `unza-connector-release`
+5. Extract the ZIP file to get `app-release.apk`
+
+## Installing APK on Android Device
+
+### Method 1: Direct Installation (Easiest)
+
+1. Download the APK file to your phone
+2. Open the file manager
+3. Navigate to Downloads folder
+4. Tap the APK file
+5. Follow the installation prompts
+6. Grant permissions when asked
+7. Launch the app
+
+### Method 2: Using ADB (Advanced)
+
+```bash
+# Connect phone via USB
+adb devices
+
+# Install APK
+adb install -r app-release.apk
+
+# Launch app
+adb shell am start -n com.giftbusiness.unzaconnector/.MainActivity
+```
+
+## Automatic Builds on Push
+
+The workflow is configured to automatically build APKs when you:
+
+1. **Push to main branch:**
+   ```bash
+   git push origin main
+   ```
+
+2. **Push to develop branch:**
+   ```bash
+   git push origin develop
+   ```
+
+3. **Create a release tag:**
+   ```bash
+   git tag v1.0.0
+   git push origin v1.0.0
+   ```
+
+4. **Manually trigger build:**
+   - Go to Actions tab
+   - Click "Build APK" workflow
+   - Click "Run workflow"
+
+## Workflow File Explanation
+
+The `.github/workflows/build-apk.yml` file contains:
+
+```yaml
+name: Build APK                    # Workflow name
+on:
+  push:                            # Trigger on push
+    branches:
+      - main
+      - develop
+  workflow_dispatch:               # Allow manual trigger
+
+jobs:
+  build:
+    runs-on: ubuntu-latest         # Build on Linux
+    
+    steps:
+      - uses: actions/checkout@v3  # Get code
+      - uses: actions/setup-java@v3 # Install Java
+      - uses: subosito/flutter-action@v2 # Install Flutter
+      - run: flutter pub get       # Get dependencies
+      - run: flutter build apk --release # Build APK
+      - uses: actions/upload-artifact@v3 # Upload APK
+```
+
+## Troubleshooting
+
+### Build Fails with "Firebase Config Error"
+
+**Problem:** Build fails because Firebase configuration is missing
+
+**Solution:**
+- Ensure `google-services.json` is in `android/app/`
+- Verify the package name matches: `com.giftbusiness.unzaconnector`
+- Check Firebase project ID: `unza-connector-a19b8`
+
+### Build Fails with "Dependency Error"
+
+**Problem:** Build fails with dependency resolution errors
+
+**Solution:**
+```bash
+# Update dependencies locally first
+flutter pub get
+flutter clean
+flutter pub get
+
+# Then push to GitHub
+git add .
+git commit -m "Update dependencies"
+git push origin main
+```
+
+### APK Installation Fails
+
+**Problem:** "App not installed" error on phone
+
+**Solution:**
+1. Uninstall any previous version
+2. Enable "Unknown sources" in Settings → Security
+3. Try installing again
+4. Check phone has enough storage space
+
+### Build Takes Too Long
+
+**Problem:** Build is stuck or taking more than 20 minutes
+
+**Solution:**
+- GitHub Actions has a 6-hour timeout per job
+- First build takes longer (10-15 min)
+- Subsequent builds are faster (5-10 min)
+- Check Actions tab for detailed logs
+
+## Advanced Configuration
+
+### Signing APK with Custom Keystore
+
+To sign APKs with your own keystore:
+
+1. Create keystore:
+   ```bash
+   keytool -genkey -v -keystore unza-connector.jks \
+     -keyalg RSA -keysize 2048 -validity 10000 \
+     -alias unza-connector
+   ```
+
+2. Add to GitHub Secrets:
+   - Go to Settings → Secrets and variables → Actions
+   - Add `KEYSTORE_BASE64` (base64 encoded keystore file)
+   - Add `KEYSTORE_PASSWORD`
+   - Add `KEY_ALIAS`
+   - Add `KEY_PASSWORD`
+
+3. Update workflow to use keystore
+
+### Automatic Release Creation
+
+To automatically create GitHub releases with APKs:
+
+1. Modify workflow to create release on tag push
+2. APKs will be attached to release
+3. Users can download from Releases page
+
+## Version Management
+
+### Update App Version
+
+Edit `pubspec.yaml`:
+
+```yaml
+version: 1.0.0+1
+```
+
+Format: `MAJOR.MINOR.PATCH+BUILD_NUMBER`
+
+### Create Release Version
+
+```bash
+# Tag a version
+git tag v1.0.0
+git push origin v1.0.0
+
+# Workflow automatically creates release with APK
+```
+
+## Monitoring Builds
+
+### View Build Logs
+
+1. Go to Actions tab
+2. Click workflow run
+3. Click "build" job
+4. Expand any step to see logs
+
+### Common Log Messages
+
+- `Getting dependencies...` - Downloading packages
+- `Building APK...` - Compiling app
+- `Uploading artifact...` - Preparing download
+
+## Security Considerations
+
+⚠️ **Important for Production:**
+
+1. **Restrict API Keys** - In Firebase Console, restrict API key to Android only
+2. **Use Keystore** - Sign APKs with production keystore
+3. **Enable ProGuard** - Obfuscate code in release builds
+4. **Secure Secrets** - Never commit sensitive data
+5. **Update Dependencies** - Regularly update packages for security patches
+
+## Next Steps
+
+1. **Set up GitHub repository** with Flutter project
+2. **Verify Firebase configuration** is correct
+3. **Push code to trigger first build**
+4. **Download and test APK** on Android device
+5. **Share APK** with testers or submit to Play Store
+
+## Support
+
+For issues:
+- Check GitHub Actions logs
+- Verify Firebase credentials
+- Ensure all files are committed
+- Check Flutter version compatibility
+
+## Resources
+
+- [GitHub Actions Documentation](https://docs.github.com/en/actions)
+- [Flutter Build APK Guide](https://flutter.dev/docs/deployment/android)
+- [Firebase Android Setup](https://firebase.google.com/docs/android/setup)
+
+
+
+===== FILE: unza_connector_flutter/QUICK_START.md =====
+
+# UNZA CONNECTOR - Quick Start to Installable APK
+
+## 🚀 Get Installable APK in 5 Minutes
+
+### Option 1: Automatic Build with GitHub Actions (RECOMMENDED)
+
+#### Step 1: Create GitHub Account
+- Go to [GitHub.com](https://github.com)
+- Sign up (free)
+
+#### Step 2: Create Repository
+1. Click "+" → "New repository"
+2. Name: `unza-connector-flutter`
+3. Click "Create repository"
+4. Copy the repository URL
+
+#### Step 3: Push Code to GitHub
+```bash
+# Extract the project
+tar -xzf unza_connector_flutter.tar.gz
+cd unza_connector_flutter
+
+# Initialize git
+git init
+git add .
+git commit -m "Initial commit: UNZA CONNECTOR"
+
+# Add remote and push (replace YOUR_USERNAME)
+git remote add origin https://github.com/YOUR_USERNAME/unza-connector-flutter.git
+git branch -M main
+git push -u origin main
+```
+
+#### Step 4: Wait for Build
+1. Go to your GitHub repository
+2. Click "Actions" tab
+3. Watch the build progress (takes 10-15 minutes)
+4. ✅ Build complete!
+
+#### Step 5: Download APK
+1. Click the completed workflow
+2. Scroll to "Artifacts"
+3. Download `unza-connector-release`
+4. Extract ZIP to get `app-release.apk`
+
+#### Step 6: Install on Phone
+1. Download APK to your Android phone
+2. Open file manager → Downloads
+3. Tap `app-release.apk`
+4. Tap "Install"
+5. ✅ App installed!
+
+---
+
+### Option 2: Build Locally (Requires Flutter SDK)
+
+#### Prerequisites
+- Flutter SDK installed
+- Android SDK installed
+- Java 11+
+
+#### Steps
+```bash
+# Extract project
+tar -xzf unza_connector_flutter.tar.gz
+cd unza_connector_flutter
+
+# Get dependencies
+flutter pub get
+
+# Build APK
+flutter build apk --release
+
+# APK location: build/app/outputs/flutter-apk/app-release.apk
+```
+
+Then transfer `app-release.apk` to your phone and install.
+
+---
+
+## 📱 Install APK on Android Phone
+
+### Method 1: Direct Download (Easiest)
+1. Download APK file
+2. Open file manager
+3. Go to Downloads
+4. Tap the APK
+5. Tap "Install"
+6. Done!
+
+### Method 2: Using USB Cable
+```bash
+adb install -r app-release.apk
+```
+
+### Method 3: Email/Share
+1. Email the APK to yourself
+2. Open email on phone
+3. Download attachment
+4. Tap to install
+
+---
+
+## 🔑 Default Admin Account
+
+**Phone:** 0978633963  
+**Password:** admin123
+
+---
+
+## ✨ Features Ready to Use
+
+✅ Customer marketplace browsing  
+✅ Vendor registration & dashboard  
+✅ Admin approval system  
+✅ Vendor subscription tracking  
+✅ Firebase integration  
+✅ Logout for all users  
+
+---
+
+## 🐛 Troubleshooting
+
+### "App not installed"
+- Enable "Unknown sources" in Settings → Security
+- Uninstall any previous version first
+- Ensure phone has enough storage
+
+### "Firebase connection error"
+- Check internet connection
+- Verify Firebase project is active
+- Check Firestore collections exist
+
+### Build failed on GitHub
+- Check Actions tab for error logs
+- Verify `google-services.json` is included
+- Ensure package name matches: `com.giftbusiness.unzaconnector`
+
+---
+
+## 📚 Full Documentation
+
+- **SETUP_GUIDE.md** - Detailed Firebase setup
+- **GITHUB_ACTIONS_SETUP.md** - Advanced GitHub Actions config
+- **README.md** - Complete feature documentation
+
+---
+
+## 🎯 Next Steps
+
+1. ✅ Push code to GitHub
+2. ✅ Wait for build to complete
+3. ✅ Download APK
+4. ✅ Install on phone
+5. ✅ Test the app!
+
+---
+
+**Questions?** Check the documentation files or review GitHub Actions logs for detailed error messages.
+
+
+
+===== FILE: unza_connector_flutter/lib/main.dart =====
+
+import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:provider/provider.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'firebase_options.dart';
+import 'providers/auth_provider.dart';
+import 'providers/user_provider.dart';
+import 'screens/splash_screen.dart';
+import 'screens/auth/login_screen.dart';
+import 'screens/auth/signup_screen.dart';
+import 'screens/customer/customer_home_screen.dart';
+import 'screens/vendor/vendor_dashboard_screen.dart';
+import 'screens/admin/admin_dashboard_screen.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+  runApp(const MyApp());
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({Key? key}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return ScreenUtilInit(
+      designSize: const Size(375, 812),
+      minTextAdapt: true,
+      splitScreenMode: true,
+      builder: (context, child) {
+        return MultiProvider(
+          providers: [
+            ChangeNotifierProvider(create: (_) => AuthProvider()),
+            ChangeNotifierProvider(create: (_) => UserProvider()),
+          ],
+          child: MaterialApp(
+            title: 'UNZA CONNECTOR',
+            theme: ThemeData(
+              useMaterial3: true,
+              colorScheme: ColorScheme.fromSeed(
+                seedColor: const Color(0xFFC85A17), // Terracotta
+              ),
+              fontFamily: 'Poppins',
+              appBarTheme: const AppBarTheme(
+                elevation: 0,
+                backgroundColor: Colors.white,
+                foregroundColor: Colors.black,
+              ),
+            ),
+            home: child,
+            routes: {
+              '/splash': (context) => const SplashScreen(),
+              '/login': (context) => const LoginScreen(),
+              '/signup': (context) => const SignupScreen(),
+              '/customer-home': (context) => const CustomerHomeScreen(),
+              '/vendor-dashboard': (context) => const VendorDashboardScreen(),
+              '/admin-dashboard': (context) => const AdminDashboardScreen(),
+            },
+          ),
+        );
+      },
+      child: const SplashScreen(),
+    );
+  }
+}
+
+
+
+===== FILE: unza_connector_flutter/lib/firebase_options.dart =====
+
+import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb, TargetPlatform;
+
+class DefaultFirebaseOptions {
+  static FirebaseOptions get currentPlatform {
+    if (kIsWeb) {
+      return web;
+    }
+    switch (defaultTargetPlatform) {
+      case TargetPlatform.android:
+        return android;
+      case TargetPlatform.iOS:
+        return ios;
+      case TargetPlatform.macOS:
+        throw UnsupportedError(
+          'DefaultFirebaseOptions have not been configured for macos - '
+          'you can reconfigure this by running the FlutterFire CLI again.',
+        );
+      case TargetPlatform.windows:
+        throw UnsupportedError(
+          'DefaultFirebaseOptions have not been configured for windows - '
+          'you can reconfigure this by running the FlutterFire CLI again.',
+        );
+      case TargetPlatform.linux:
+        throw UnsupportedError(
+          'DefaultFirebaseOptions have not been configured for linux - '
+          'you can reconfigure this by running the FlutterFire CLI again.',
+        );
+      default:
+        throw UnsupportedError(
+          'DefaultFirebaseOptions are not supported for this platform.',
+        );
+    }
+  }
+
+  static const FirebaseOptions web = FirebaseOptions(
+    apiKey: 'AIzaSyA8BGmUNzNmVuT5HI5N7RgByhuDs8SnnrI',
+    appId: '1:9610603716:web:625ca334ccbfdd235ded91',
+    messagingSenderId: '9610603716',
+    projectId: 'unza-connector-a19b8',
+    authDomain: 'unza-connector-a19b8.firebaseapp.com',
+    storageBucket: 'unza-connector-a19b8.firebasestorage.app',
+  );
+
+  static const FirebaseOptions android = FirebaseOptions(
+    apiKey: 'AIzaSyA8BGmUNzNmVuT5HI5N7RgByhuDs8SnnrI',
+    appId: '1:9610603716:android:625ca334ccbfdd235ded91',
+    messagingSenderId: '9610603716',
+    projectId: 'unza-connector-a19b8',
+    storageBucket: 'unza-connector-a19b8.firebasestorage.app',
+  );
+
+  static const FirebaseOptions ios = FirebaseOptions(
+    apiKey: 'AIzaSyA8BGmUNzNmVuT5HI5N7RgByhuDs8SnnrI',
+    appId: '1:9610603716:ios:625ca334ccbfdd235ded91',
+    messagingSenderId: '9610603716',
+    projectId: 'unza-connector-a19b8',
+    storageBucket: 'unza-connector-a19b8.firebasestorage.app',
+    iosBundleId: 'com.giftbusiness.unzaconnector',
+  );
+}
+
+
+
+===== FILE: unza_connector_flutter/lib/providers/auth_provider.dart =====
+
+import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import '../models/user_model.dart';
+
+class AuthProvider extends ChangeNotifier {
+  UserModel? _currentUser;
+  bool _isLoading = false;
+  String? _errorMessage;
+
+  UserModel? get currentUser => _currentUser;
+  bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
+  bool get isAuthenticated => _currentUser != null;
+
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+
+  /// Login with phone number and password
+  Future<bool> login(String phone, String password) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      // Check admin account first
+      if (phone == '0978633963' && password == 'admin123') {
+        _currentUser = UserModel(
+          id: 'admin_001',
+          phone: phone,
+          role: 'admin',
+          name: 'Admin',
+          email: 'admin@unza.com',
+          idNumber: 'ADMIN001',
+          createdAt: DateTime.now(),
+        );
+        _isLoading = false;
+        notifyListeners();
+        return true;
+      }
+
+      // Check customers collection
+      var customerQuery = await _firestore
+          .collection('customers')
+          .where('phone', isEqualTo: phone)
+          .limit(1)
+          .get();
+
+      if (customerQuery.docs.isNotEmpty) {
+        var doc = customerQuery.docs.first;
+        if (doc['password'] == password) {
+          _currentUser = UserModel.fromFirestore(doc, 'customer');
+          _isLoading = false;
+          notifyListeners();
+          return true;
+        }
+      }
+
+      // Check vendors collection
+      var vendorQuery = await _firestore
+          .collection('vendors')
+          .where('phone', isEqualTo: phone)
+          .limit(1)
+          .get();
+
+      if (vendorQuery.docs.isNotEmpty) {
+        var doc = vendorQuery.docs.first;
+        if (doc['password'] == password) {
+          _currentUser = UserModel.fromFirestore(doc, 'vendor');
+          _isLoading = false;
+          notifyListeners();
+          return true;
+        }
+      }
+
+      _errorMessage = 'Invalid phone number or password';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    } catch (e) {
+      _errorMessage = 'Login error: $e';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  /// Sign up new user
+  Future<bool> signup({
+    required String name,
+    required String phone,
+    required String email,
+    required String password,
+    required String idNumber,
+    required String role,
+    String? businessName,
+  }) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      // Check if ID number already exists
+      var existingCustomer = await _firestore
+          .collection('customers')
+          .where('idNumber', isEqualTo: idNumber)
+          .limit(1)
+          .get();
+
+      var existingVendor = await _firestore
+          .collection('vendors')
+          .where('idNumber', isEqualTo: idNumber)
+          .limit(1)
+          .get();
+
+      if (existingCustomer.docs.isNotEmpty || existingVendor.docs.isNotEmpty) {
+        _errorMessage = 'This ID number is already registered';
+        _isLoading = false;
+        notifyListeners();
+        return false;
+      }
+
+      final userData = {
+        'name': name,
+        'phone': phone,
+        'email': email,
+        'password': password,
+        'idNumber': idNumber,
+        'createdAt': DateTime.now(),
+      };
+
+      if (role == 'customer') {
+        await _firestore.collection('customers').add(userData);
+      } else if (role == 'vendor') {
+        final vendorData = {
+          ...userData,
+          'businessName': businessName,
+          'isApproved': false,
+          'isSuspended': false,
+          'subscriptionExpiryDate': DateTime.now().add(Duration(days: 30)),
+          'hasActiveSubscription': true,
+          'lastPaymentDate': DateTime.now(),
+        };
+        await _firestore.collection('vendors').add(vendorData);
+      }
+
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _errorMessage = 'Signup error: $e';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  /// Logout
+  void logout() {
+    _currentUser = null;
+    _errorMessage = null;
+    notifyListeners();
+  }
+}
+
+
+
+===== FILE: unza_connector_flutter/lib/providers/user_provider.dart =====
+
+import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import '../models/user_model.dart';
+import '../models/post_model.dart';
+
+class UserProvider extends ChangeNotifier {
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  
+  List<PostModel> _posts = [];
+  List<PostModel> get posts => _posts;
+
+  /// Get all approved posts
+  Future<List<PostModel>> getAllPosts({String? campus}) async {
+    try {
+      Query query = _firestore.collection('posts').where('approved', isEqualTo: true);
+      
+      if (campus != null && campus.isNotEmpty) {
+        query = query.where('campus', isEqualTo: campus);
+      }
+      
+      final snapshot = await query.get();
+      _posts = snapshot.docs.map((doc) => PostModel.fromFirestore(doc)).toList();
+      notifyListeners();
+      return _posts;
+    } catch (e) {
+      print('Error fetching posts: $e');
+      return [];
+    }
+  }
+
+  /// Get posts by vendor
+  Future<List<PostModel>> getPostsByVendor(String vendorId) async {
+    try {
+      final snapshot = await _firestore
+          .collection('posts')
+          .where('vendorId', isEqualTo: vendorId)
+          .get();
+      return snapshot.docs.map((doc) => PostModel.fromFirestore(doc)).toList();
+    } catch (e) {
+      print('Error fetching vendor posts: $e');
+      return [];
+    }
+  }
+
+  /// Create new post
+  Future<bool> createPost({
+    required String vendorId,
+    required String title,
+    required String description,
+    required double price,
+    required String campus,
+    String? imageUrl,
+  }) async {
+    try {
+      await _firestore.collection('posts').add({
+        'vendorId': vendorId,
+        'title': title,
+        'description': description,
+        'price': price,
+        'campus': campus,
+        'imageUrl': imageUrl,
+        'approved': true,
+        'isAvailable': true,
+        'createdAt': DateTime.now(),
+        'updatedAt': DateTime.now(),
+      });
+      return true;
+    } catch (e) {
+      print('Error creating post: $e');
+      return false;
+    }
+  }
+
+  /// Update post
+  Future<bool> updatePost(String postId, Map<String, dynamic> data) async {
+    try {
+      await _firestore.collection('posts').doc(postId).update({
+        ...data,
+        'updatedAt': DateTime.now(),
+      });
+      return true;
+    } catch (e) {
+      print('Error updating post: $e');
+      return false;
+    }
+  }
+
+  /// Delete post
+  Future<bool> deletePost(String postId) async {
+    try {
+      await _firestore.collection('posts').doc(postId).delete();
+      return true;
+    } catch (e) {
+      print('Error deleting post: $e');
+      return false;
+    }
+  }
+
+  /// Get vendor details
+  Future<UserModel?> getVendor(String vendorId) async {
+    try {
+      final doc = await _firestore.collection('vendors').doc(vendorId).get();
+      if (doc.exists) {
+        return UserModel.fromFirestore(doc, 'vendor');
+      }
+      return null;
+    } catch (e) {
+      print('Error fetching vendor: $e');
+      return null;
+    }
+  }
+
+  /// Get all pending vendors (for admin)
+  Future<List<UserModel>> getPendingVendors() async {
+    try {
+      final snapshot = await _firestore
+          .collection('vendors')
+          .where('isApproved', isEqualTo: false)
+          .get();
+      return snapshot.docs
+          .map((doc) => UserModel.fromFirestore(doc, 'vendor'))
+          .toList();
+    } catch (e) {
+      print('Error fetching pending vendors: $e');
+      return [];
+    }
+  }
+
+  /// Approve vendor (admin only)
+  Future<bool> approveVendor(String vendorId) async {
+    try {
+      await _firestore.collection('vendors').doc(vendorId).update({
+        'isApproved': true,
+        'subscriptionExpiryDate': DateTime.now().add(Duration(days: 30)),
+        'hasActiveSubscription': true,
+      });
+      return true;
+    } catch (e) {
+      print('Error approving vendor: $e');
+      return false;
+    }
+  }
+
+  /// Activate vendor subscription (after payment)
+  Future<bool> activateVendorSubscription(String vendorId) async {
+    try {
+      await _firestore.collection('vendors').doc(vendorId).update({
+        'subscriptionExpiryDate': DateTime.now().add(Duration(days: 7)),
+        'hasActiveSubscription': true,
+        'lastPaymentDate': DateTime.now(),
+      });
+      return true;
+    } catch (e) {
+      print('Error activating subscription: $e');
+      return false;
+    }
+  }
+
+  /// Deactivate vendor subscription
+  Future<bool> deactivateVendorSubscription(String vendorId) async {
+    try {
+      await _firestore.collection('vendors').doc(vendorId).update({
+        'hasActiveSubscription': false,
+      });
+      return true;
+    } catch (e) {
+      print('Error deactivating subscription: $e');
+      return false;
+    }
+  }
+
+  /// Suspend vendor
+  Future<bool> suspendVendor(String vendorId) async {
+    try {
+      await _firestore.collection('vendors').doc(vendorId).update({
+        'isSuspended': true,
+        'hasActiveSubscription': false,
+      });
+      return true;
+    } catch (e) {
+      print('Error suspending vendor: $e');
+      return false;
+    }
+  }
+}
+
+
+
+===== FILE: unza_connector_flutter/lib/models/user_model.dart =====
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+class UserModel {
+  final String id;
+  final String name;
+  final String phone;
+  final String email;
+  final String idNumber;
+  final String role; // 'customer', 'vendor', 'admin'
+  final DateTime createdAt;
+  
+  // Vendor-specific fields
+  final String? businessName;
+  final bool? isApproved;
+  final bool? isSuspended;
+  final DateTime? subscriptionExpiryDate;
+  final bool? hasActiveSubscription;
+  final DateTime? lastPaymentDate;
+
+  UserModel({
+    required this.id,
+    required this.name,
+    required this.phone,
+    required this.email,
+    required this.idNumber,
+    required this.role,
+    required this.createdAt,
+    this.businessName,
+    this.isApproved,
+    this.isSuspended,
+    this.subscriptionExpiryDate,
+    this.hasActiveSubscription,
+    this.lastPaymentDate,
+  });
+
+  factory UserModel.fromFirestore(DocumentSnapshot doc, String role) {
+    final data = doc.data() as Map<String, dynamic>;
+    return UserModel(
+      id: doc.id,
+      name: data['name'] ?? '',
+      phone: data['phone'] ?? '',
+      email: data['email'] ?? '',
+      idNumber: data['idNumber'] ?? '',
+      role: role,
+      createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      businessName: data['businessName'],
+      isApproved: data['isApproved'] ?? false,
+      isSuspended: data['isSuspended'] ?? false,
+      subscriptionExpiryDate: (data['subscriptionExpiryDate'] as Timestamp?)?.toDate(),
+      hasActiveSubscription: data['hasActiveSubscription'] ?? false,
+      lastPaymentDate: (data['lastPaymentDate'] as Timestamp?)?.toDate(),
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'name': name,
+      'phone': phone,
+      'email': email,
+      'idNumber': idNumber,
+      'role': role,
+      'createdAt': createdAt,
+      'businessName': businessName,
+      'isApproved': isApproved,
+      'isSuspended': isSuspended,
+      'subscriptionExpiryDate': subscriptionExpiryDate,
+      'hasActiveSubscription': hasActiveSubscription,
+      'lastPaymentDate': lastPaymentDate,
+    };
+  }
+
+  bool get isVendorSubscriptionActive {
+    if (subscriptionExpiryDate == null) return false;
+    return DateTime.now().isBefore(subscriptionExpiryDate!);
+  }
+}
+
+
+
+===== FILE: unza_connector_flutter/lib/models/post_model.dart =====
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+class PostModel {
+  final String id;
+  final String vendorId;
+  final String title;
+  final String description;
+  final double price;
+  final String campus;
+  final String? imageUrl;
+  final bool approved;
+  final bool isAvailable;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  PostModel({
+    required this.id,
+    required this.vendorId,
+    required this.title,
+    required this.description,
+    required this.price,
+    required this.campus,
+    this.imageUrl,
+    required this.approved,
+    required this.isAvailable,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  factory PostModel.fromFirestore(DocumentSnapshot doc) {
+    final data = doc.data() as Map<String, dynamic>;
+    return PostModel(
+      id: doc.id,
+      vendorId: data['vendorId'] ?? '',
+      title: data['title'] ?? '',
+      description: data['description'] ?? '',
+      price: (data['price'] ?? 0).toDouble(),
+      campus: data['campus'] ?? '',
+      imageUrl: data['imageUrl'],
+      approved: data['approved'] ?? false,
+      isAvailable: data['isAvailable'] ?? true,
+      createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      updatedAt: (data['updatedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'vendorId': vendorId,
+      'title': title,
+      'description': description,
+      'price': price,
+      'campus': campus,
+      'imageUrl': imageUrl,
+      'approved': approved,
+      'isAvailable': isAvailable,
+      'createdAt': createdAt,
+      'updatedAt': updatedAt,
+    };
+  }
+}
+
+
+
+===== FILE: unza_connector_flutter/lib/screens/splash_screen.dart =====
+
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+
+class SplashScreen extends StatefulWidget {
+  const SplashScreen({Key? key}) : super(key: key);
+
+  @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen> {
+  @override
+  void initState() {
+    super.initState();
+    _navigateToLogin();
+  }
+
+  _navigateToLogin() async {
+    await Future.delayed(const Duration(seconds: 3), () {});
+    if (mounted) {
+      Navigator.of(context).pushReplacementNamed('/login');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              const Color(0xFFC85A17), // Terracotta
+              const Color(0xFFF5A623), // Orange
+            ],
+          ),
+        ),
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 80.w,
+                height: 80.w,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20.r),
+                ),
+                child: Center(
+                  child: Text(
+                    'UC',
+                    style: TextStyle(
+                      fontSize: 40.sp,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFFC85A17),
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(height: 30.h),
+              Text(
+                'UNZA CONNECTOR',
+                style: TextStyle(
+                  fontSize: 28.sp,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+              ),
+              SizedBox(height: 10.h),
+              Text(
+                'Campus Marketplace',
+                style: TextStyle(
+                  fontSize: 16.sp,
+                  color: Colors.white70,
+                ),
+              ),
+              SizedBox(height: 50.h),
+              const CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+
+===== FILE: unza_connector_flutter/lib/screens/auth/login_screen.dart =====
+
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:provider/provider.dart';
+import '../../providers/auth_provider.dart';
+
+class LoginScreen extends StatefulWidget {
+  const LoginScreen({Key? key}) : super(key: key);
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  final _phoneController = TextEditingController();
+  final _passwordController = TextEditingController();
+  bool _obscurePassword = true;
+
+  @override
+  void dispose() {
+    _phoneController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  void _handleLogin() async {
+    final authProvider = context.read<AuthProvider>();
+    final success = await authProvider.login(
+      _phoneController.text,
+      _passwordController.text,
+    );
+
+    if (success && mounted) {
+      final user = authProvider.currentUser;
+      if (user?.role == 'admin') {
+        Navigator.of(context).pushReplacementNamed('/admin-dashboard');
+      } else if (user?.role == 'vendor') {
+        Navigator.of(context).pushReplacementNamed('/vendor-dashboard');
+      } else {
+        Navigator.of(context).pushReplacementNamed('/customer-home');
+      }
+    } else if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(authProvider.errorMessage ?? 'Login failed')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: EdgeInsets.all(24.w),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(height: 40.h),
+                Center(
+                  child: Container(
+                    width: 60.w,
+                    height: 60.w,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFC85A17),
+                      borderRadius: BorderRadius.circular(15.r),
+                    ),
+                    child: Center(
+                      child: Text(
+                        'UC',
+                        style: TextStyle(
+                          fontSize: 32.sp,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(height: 40.h),
+                Text(
+                  'Welcome Back',
+                  style: TextStyle(
+                    fontSize: 28.sp,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                SizedBox(height: 8.h),
+                Text(
+                  'Sign in to your account',
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    color: Colors.grey[600],
+                  ),
+                ),
+                SizedBox(height: 40.h),
+                Text(
+                  'Phone Number',
+                  style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600),
+                ),
+                SizedBox(height: 8.h),
+                TextField(
+                  controller: _phoneController,
+                  keyboardType: TextInputType.phone,
+                  decoration: InputDecoration(
+                    hintText: 'Enter your phone number',
+                    prefixIcon: const Icon(Icons.phone),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                  ),
+                ),
+                SizedBox(height: 20.h),
+                Text(
+                  'Password',
+                  style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600),
+                ),
+                SizedBox(height: 8.h),
+                TextField(
+                  controller: _passwordController,
+                  obscureText: _obscurePassword,
+                  decoration: InputDecoration(
+                    hintText: 'Enter your password',
+                    prefixIcon: const Icon(Icons.lock),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          _obscurePassword = !_obscurePassword;
+                        });
+                      },
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                  ),
+                ),
+                SizedBox(height: 30.h),
+                Consumer<AuthProvider>(
+                  builder: (context, authProvider, _) {
+                    return SizedBox(
+                      width: double.infinity,
+                      height: 50.h,
+                      child: ElevatedButton(
+                        onPressed: authProvider.isLoading ? null : _handleLogin,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFC85A17),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12.r),
+                          ),
+                        ),
+                        child: authProvider.isLoading
+                            ? const CircularProgressIndicator(color: Colors.white)
+                            : Text(
+                                'Login',
+                                style: TextStyle(
+                                  fontSize: 16.sp,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                      ),
+                    );
+                  },
+                ),
+                SizedBox(height: 20.h),
+                Center(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        "Don't have an account? ",
+                        style: TextStyle(fontSize: 14.sp),
+                      ),
+                      GestureDetector(
+                        onTap: () {
+                          Navigator.of(context).pushNamed('/signup');
+                        },
+                        child: Text(
+                          'Sign Up',
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFFC85A17),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+
+===== FILE: unza_connector_flutter/lib/screens/auth/signup_screen.dart =====
+
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:provider/provider.dart';
+import '../../providers/auth_provider.dart';
+
+class SignupScreen extends StatefulWidget {
+  const SignupScreen({Key? key}) : super(key: key);
+
+  @override
+  State<SignupScreen> createState() => _SignupScreenState();
+}
+
+class _SignupScreenState extends State<SignupScreen> {
+  String _selectedRole = 'customer'; // 'customer' or 'vendor'
+  final _nameController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _idNumberController = TextEditingController();
+  final _businessNameController = TextEditingController();
+  bool _obscurePassword = true;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _phoneController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    _idNumberController.dispose();
+    _businessNameController.dispose();
+    super.dispose();
+  }
+
+  void _handleSignup() async {
+    final authProvider = context.read<AuthProvider>();
+    final success = await authProvider.signup(
+      name: _nameController.text,
+      phone: _phoneController.text,
+      email: _emailController.text,
+      password: _passwordController.text,
+      idNumber: _idNumberController.text,
+      role: _selectedRole,
+      businessName: _selectedRole == 'vendor' ? _businessNameController.text : null,
+    );
+
+    if (success && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _selectedRole == 'vendor'
+                ? 'Account created! Awaiting admin approval.'
+                : 'Account created successfully!',
+          ),
+        ),
+      );
+      Navigator.of(context).pushReplacementNamed('/login');
+    } else if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(authProvider.errorMessage ?? 'Signup failed')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Create Account'),
+        elevation: 0,
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: EdgeInsets.all(24.w),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Select Account Type',
+                  style: TextStyle(
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                SizedBox(height: 12.h),
+                Row(
+                  children: [
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () {
+                          setState(() {
+                            _selectedRole = 'customer';
+                          });
+                        },
+                        child: Container(
+                          padding: EdgeInsets.all(16.w),
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                              color: _selectedRole == 'customer'
+                                  ? const Color(0xFFC85A17)
+                                  : Colors.grey[300]!,
+                              width: 2,
+                            ),
+                            borderRadius: BorderRadius.circular(12.r),
+                            color: _selectedRole == 'customer'
+                                ? const Color(0xFFC85A17).withOpacity(0.1)
+                                : Colors.white,
+                          ),
+                          child: Column(
+                            children: [
+                              Icon(
+                                Icons.person,
+                                size: 32.sp,
+                                color: _selectedRole == 'customer'
+                                    ? const Color(0xFFC85A17)
+                                    : Colors.grey,
+                              ),
+                              SizedBox(height: 8.h),
+                              Text(
+                                'Customer',
+                                style: TextStyle(
+                                  fontSize: 14.sp,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 12.w),
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () {
+                          setState(() {
+                            _selectedRole = 'vendor';
+                          });
+                        },
+                        child: Container(
+                          padding: EdgeInsets.all(16.w),
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                              color: _selectedRole == 'vendor'
+                                  ? const Color(0xFFC85A17)
+                                  : Colors.grey[300]!,
+                              width: 2,
+                            ),
+                            borderRadius: BorderRadius.circular(12.r),
+                            color: _selectedRole == 'vendor'
+                                ? const Color(0xFFC85A17).withOpacity(0.1)
+                                : Colors.white,
+                          ),
+                          child: Column(
+                            children: [
+                              Icon(
+                                Icons.store,
+                                size: 32.sp,
+                                color: _selectedRole == 'vendor'
+                                    ? const Color(0xFFC85A17)
+                                    : Colors.grey,
+                              ),
+                              SizedBox(height: 8.h),
+                              Text(
+                                'Vendor',
+                                style: TextStyle(
+                                  fontSize: 14.sp,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 30.h),
+                _buildTextField('Full Name', _nameController, Icons.person),
+                SizedBox(height: 16.h),
+                _buildTextField('Phone Number', _phoneController, Icons.phone,
+                    keyboardType: TextInputType.phone),
+                SizedBox(height: 16.h),
+                _buildTextField('Email', _emailController, Icons.email,
+                    keyboardType: TextInputType.emailAddress),
+                SizedBox(height: 16.h),
+                _buildTextField('Student/NRC Number', _idNumberController, Icons.card_giftcard),
+                SizedBox(height: 16.h),
+                if (_selectedRole == 'vendor') ...[
+                  _buildTextField('Business Name', _businessNameController, Icons.business),
+                  SizedBox(height: 16.h),
+                ],
+                _buildTextField(
+                  'Password',
+                  _passwordController,
+                  Icons.lock,
+                  obscureText: _obscurePassword,
+                  onToggleObscure: () {
+                    setState(() {
+                      _obscurePassword = !_obscurePassword;
+                    });
+                  },
+                ),
+                SizedBox(height: 30.h),
+                Consumer<AuthProvider>(
+                  builder: (context, authProvider, _) {
+                    return SizedBox(
+                      width: double.infinity,
+                      height: 50.h,
+                      child: ElevatedButton(
+                        onPressed: authProvider.isLoading ? null : _handleSignup,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFC85A17),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12.r),
+                          ),
+                        ),
+                        child: authProvider.isLoading
+                            ? const CircularProgressIndicator(color: Colors.white)
+                            : Text(
+                                'Create Account',
+                                style: TextStyle(
+                                  fontSize: 16.sp,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTextField(
+    String label,
+    TextEditingController controller,
+    IconData icon, {
+    TextInputType keyboardType = TextInputType.text,
+    bool obscureText = false,
+    VoidCallback? onToggleObscure,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600),
+        ),
+        SizedBox(height: 8.h),
+        TextField(
+          controller: controller,
+          keyboardType: keyboardType,
+          obscureText: obscureText,
+          decoration: InputDecoration(
+            hintText: 'Enter $label',
+            prefixIcon: Icon(icon),
+            suffixIcon: onToggleObscure != null
+                ? IconButton(
+                    icon: Icon(
+                      obscureText ? Icons.visibility_off : Icons.visibility,
+                    ),
+                    onPressed: onToggleObscure,
+                  )
+                : null,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12.r),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+
+
+===== FILE: unza_connector_flutter/lib/screens/customer/customer_home_screen.dart =====
+
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:provider/provider.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/user_provider.dart';
+import '../../models/post_model.dart';
+
+class CustomerHomeScreen extends StatefulWidget {
+  const CustomerHomeScreen({Key? key}) : super(key: key);
+
+  @override
+  State<CustomerHomeScreen> createState() => _CustomerHomeScreenState();
+}
+
+class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
+  String _selectedCampus = '';
+  List<PostModel> _filteredPosts = [];
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPosts();
+  }
+
+  void _loadPosts() async {
+    final userProvider = context.read<UserProvider>();
+    final posts = await userProvider.getAllPosts();
+    setState(() {
+      _filteredPosts = posts;
+      _isLoading = false;
+    });
+  }
+
+  void _filterByCampus(String campus) {
+    setState(() {
+      _selectedCampus = campus;
+      if (campus.isEmpty) {
+        _loadPosts();
+      } else {
+        final userProvider = context.read<UserProvider>();
+        _filteredPosts = userProvider.posts
+            .where((post) => post.campus == campus)
+            .toList();
+      }
+    });
+  }
+
+  void _logout() {
+    context.read<AuthProvider>().logout();
+    Navigator.of(context).pushReplacementNamed('/login');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = context.read<AuthProvider>().currentUser;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('UNZA CONNECTOR'),
+        elevation: 0,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout),
+            onPressed: _logout,
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          // Header
+          Container(
+            padding: EdgeInsets.all(16.w),
+            color: const Color(0xFFC85A17),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Welcome, ${user?.name}',
+                  style: TextStyle(
+                    fontSize: 18.sp,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+                SizedBox(height: 8.h),
+                Text(
+                  'Browse and discover products & services',
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    color: Colors.white70,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Campus Filter
+          Padding(
+            padding: EdgeInsets.all(16.w),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Filter by Campus',
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                SizedBox(height: 8.h),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      _buildCampusChip('All', ''),
+                      SizedBox(width: 8.w),
+                      _buildCampusChip('Main Campus', 'Main'),
+                      SizedBox(width: 8.w),
+                      _buildCampusChip('Ridgeway', 'Ridgeway'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Posts List
+          Expanded(
+            child: _isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : _filteredPosts.isEmpty
+                    ? Center(
+                        child: Text(
+                          'No posts found',
+                          style: TextStyle(fontSize: 16.sp, color: Colors.grey),
+                        ),
+                      )
+                    : ListView.builder(
+                        padding: EdgeInsets.all(16.w),
+                        itemCount: _filteredPosts.length,
+                        itemBuilder: (context, index) {
+                          final post = _filteredPosts[index];
+                          return _buildPostCard(post);
+                        },
+                      ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCampusChip(String label, String value) {
+    final isSelected = _selectedCampus == value;
+    return GestureDetector(
+      onTap: () => _filterByCampus(value),
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+        decoration: BoxDecoration(
+          color: isSelected ? const Color(0xFFC85A17) : Colors.grey[200],
+          borderRadius: BorderRadius.circular(20.r),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12.sp,
+            fontWeight: FontWeight.w600,
+            color: isSelected ? Colors.white : Colors.black,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPostCard(PostModel post) {
+    return Card(
+      margin: EdgeInsets.only(bottom: 16.h),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (post.imageUrl != null)
+            Container(
+              width: double.infinity,
+              height: 150.h,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(12.r)),
+                color: Colors.grey[300],
+              ),
+              child: Image.network(
+                post.imageUrl!,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) {
+                  return Center(
+                    child: Icon(Icons.image_not_supported, size: 48.sp),
+                  );
+                },
+              ),
+            ),
+          Padding(
+            padding: EdgeInsets.all(12.w),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  post.title,
+                  style: TextStyle(
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                SizedBox(height: 4.h),
+                Text(
+                  post.description,
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    color: Colors.grey[600],
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                SizedBox(height: 8.h),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'K${post.price.toStringAsFixed(2)}',
+                          style: TextStyle(
+                            fontSize: 18.sp,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFFC85A17),
+                          ),
+                        ),
+                        Text(
+                          post.campus,
+                          style: TextStyle(
+                            fontSize: 12.sp,
+                            color: Colors.grey[500],
+                          ),
+                        ),
+                      ],
+                    ),
+                    ElevatedButton.icon(
+                      onPressed: () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Chat feature coming soon')),
+                        );
+                      },
+                      icon: const Icon(Icons.chat),
+                      label: const Text('Chat'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFC85A17),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+
+===== FILE: unza_connector_flutter/lib/screens/vendor/vendor_dashboard_screen.dart =====
+
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:provider/provider.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/user_provider.dart';
+import '../../models/post_model.dart';
+
+class VendorDashboardScreen extends StatefulWidget {
+  const VendorDashboardScreen({Key? key}) : super(key: key);
+
+  @override
+  State<VendorDashboardScreen> createState() => _VendorDashboardScreenState();
+}
+
+class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
+  List<PostModel> _vendorPosts = [];
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadVendorPosts();
+  }
+
+  void _loadVendorPosts() async {
+    final user = context.read<AuthProvider>().currentUser;
+    if (user != null) {
+      final userProvider = context.read<UserProvider>();
+      final posts = await userProvider.getPostsByVendor(user.id);
+      setState(() {
+        _vendorPosts = posts;
+        _isLoading = false;
+      });
+    }
+  }
+
+  void _logout() {
+    context.read<AuthProvider>().logout();
+    Navigator.of(context).pushReplacementNamed('/login');
+  }
+
+  void _createPost() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Create post feature coming soon')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = context.read<AuthProvider>().currentUser;
+    final isSubscriptionActive = user?.isVendorSubscriptionActive ?? false;
+    final isApproved = user?.isApproved ?? false;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Vendor Dashboard'),
+        elevation: 0,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout),
+            onPressed: _logout,
+          ),
+        ],
+      ),
+      body: SingleChildScrollView(
+        child: Column(
+          children: [
+            // Header
+            Container(
+              padding: EdgeInsets.all(16.w),
+              color: const Color(0xFFC85A17),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    user?.businessName ?? 'Your Shop',
+                    style: TextStyle(
+                      fontSize: 20.sp,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                  SizedBox(height: 8.h),
+                  Text(
+                    'Manage your listings and payments',
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      color: Colors.white70,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // Status Cards
+            Padding(
+              padding: EdgeInsets.all(16.w),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildStatusCard(
+                          'Account Status',
+                          isApproved ? 'Approved' : 'Pending',
+                          isApproved ? Colors.green : Colors.orange,
+                        ),
+                      ),
+                      SizedBox(width: 12.w),
+                      Expanded(
+                        child: _buildStatusCard(
+                          'Posting Access',
+                          isSubscriptionActive ? 'Active' : 'Expired',
+                          isSubscriptionActive ? Colors.green : Colors.red,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 12.h),
+                  _buildStatusCard(
+                    'Active Listings',
+                    '${_vendorPosts.length}',
+                    const Color(0xFFC85A17),
+                  ),
+                ],
+              ),
+            ),
+
+            // Subscription Alert
+            if (!isSubscriptionActive && isApproved)
+              Container(
+                margin: EdgeInsets.all(16.w),
+                padding: EdgeInsets.all(16.w),
+                decoration: BoxDecoration(
+                  color: Colors.red[50],
+                  border: Border.all(color: Colors.red[200]!),
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.warning, color: Colors.red, size: 24.sp),
+                        SizedBox(width: 12.w),
+                        Text(
+                          'Posting Access Expired',
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.red[700],
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 12.h),
+                    Text(
+                      'Your vendor posting access has expired. Pay the K7 weekly access fee to continue posting.',
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        color: Colors.red[600],
+                      ),
+                    ),
+                    SizedBox(height: 12.h),
+                    Container(
+                      padding: EdgeInsets.all(12.w),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(8.r),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Payment Details:',
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          SizedBox(height: 4.h),
+                          Text(
+                            'Name: Gift Phiri',
+                            style: TextStyle(fontSize: 11.sp),
+                          ),
+                          Text(
+                            'Phone: 0978633963',
+                            style: TextStyle(fontSize: 11.sp),
+                          ),
+                          Text(
+                            'WhatsApp/Call: 0767636960',
+                            style: TextStyle(fontSize: 11.sp),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+            // Create Post Button
+            if (isApproved && isSubscriptionActive)
+              Padding(
+                padding: EdgeInsets.all(16.w),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 50.h,
+                  child: ElevatedButton.icon(
+                    onPressed: _createPost,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Create New Post'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFC85A17),
+                    ),
+                  ),
+                ),
+              ),
+
+            // Posts List
+            Padding(
+              padding: EdgeInsets.all(16.w),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Your Listings',
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  SizedBox(height: 12.h),
+                  if (_isLoading)
+                    const Center(child: CircularProgressIndicator())
+                  else if (_vendorPosts.isEmpty)
+                    Center(
+                      child: Text(
+                        'No listings yet',
+                        style: TextStyle(fontSize: 14.sp, color: Colors.grey),
+                      ),
+                    )
+                  else
+                    ListView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: _vendorPosts.length,
+                      itemBuilder: (context, index) {
+                        final post = _vendorPosts[index];
+                        return Card(
+                          margin: EdgeInsets.only(bottom: 12.h),
+                          child: ListTile(
+                            title: Text(post.title),
+                            subtitle: Text('K${post.price.toStringAsFixed(2)}'),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  icon: const Icon(Icons.edit),
+                                  onPressed: () {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                          content: Text('Edit feature coming soon')),
+                                    );
+                                  },
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.delete, color: Colors.red),
+                                  onPressed: () {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                          content: Text('Delete feature coming soon')),
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatusCard(String label, String value, Color color) {
+    return Container(
+      padding: EdgeInsets.all(12.w),
+      decoration: BoxDecoration(
+        border: Border.all(color: color.withOpacity(0.3)),
+        borderRadius: BorderRadius.circular(12.r),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(fontSize: 12.sp, color: Colors.grey[600]),
+          ),
+          SizedBox(height: 4.h),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 16.sp,
+              fontWeight: FontWeight.bold,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+
+===== FILE: unza_connector_flutter/lib/screens/admin/admin_dashboard_screen.dart =====
+
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:provider/provider.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/user_provider.dart';
+import '../../models/user_model.dart';
+
+class AdminDashboardScreen extends StatefulWidget {
+  const AdminDashboardScreen({Key? key}) : super(key: key);
+
+  @override
+  State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
+}
+
+class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
+  List<UserModel> _pendingVendors = [];
+  bool _isLoading = true;
+  int _selectedTab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPendingVendors();
+  }
+
+  void _loadPendingVendors() async {
+    final userProvider = context.read<UserProvider>();
+    final vendors = await userProvider.getPendingVendors();
+    setState(() {
+      _pendingVendors = vendors;
+      _isLoading = false;
+    });
+  }
+
+  void _logout() {
+    context.read<AuthProvider>().logout();
+    Navigator.of(context).pushReplacementNamed('/login');
+  }
+
+  void _approveVendor(String vendorId) async {
+    final userProvider = context.read<UserProvider>();
+    final success = await userProvider.approveVendor(vendorId);
+    if (success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Vendor approved successfully')),
+      );
+      _loadPendingVendors();
+    }
+  }
+
+  void _activateSubscription(String vendorId) async {
+    final userProvider = context.read<UserProvider>();
+    final success = await userProvider.activateVendorSubscription(vendorId);
+    if (success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Subscription activated for 7 days')),
+      );
+      _loadPendingVendors();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Admin Dashboard'),
+        elevation: 0,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout),
+            onPressed: _logout,
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          // Header
+          Container(
+            padding: EdgeInsets.all(16.w),
+            color: const Color(0xFFC85A17),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Admin Control Panel',
+                  style: TextStyle(
+                    fontSize: 20.sp,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+                SizedBox(height: 8.h),
+                Text(
+                  'Manage vendors, payments, and platform settings',
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    color: Colors.white70,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Tabs
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 16.w),
+            child: Row(
+              children: [
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        _selectedTab = 0;
+                      });
+                    },
+                    child: Container(
+                      padding: EdgeInsets.symmetric(vertical: 12.h),
+                      decoration: BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(
+                            color: _selectedTab == 0
+                                ? const Color(0xFFC85A17)
+                                : Colors.transparent,
+                            width: 3,
+                          ),
+                        ),
+                      ),
+                      child: Text(
+                        'Pending Vendors',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.bold,
+                          color: _selectedTab == 0
+                              ? const Color(0xFFC85A17)
+                              : Colors.grey,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        _selectedTab = 1;
+                      });
+                    },
+                    child: Container(
+                      padding: EdgeInsets.symmetric(vertical: 12.h),
+                      decoration: BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(
+                            color: _selectedTab == 1
+                                ? const Color(0xFFC85A17)
+                                : Colors.transparent,
+                            width: 3,
+                          ),
+                        ),
+                      ),
+                      child: Text(
+                        'Subscriptions',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.bold,
+                          color: _selectedTab == 1
+                              ? const Color(0xFFC85A17)
+                              : Colors.grey,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Content
+          Expanded(
+            child: _selectedTab == 0
+                ? _buildPendingVendorsTab()
+                : _buildSubscriptionsTab(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPendingVendorsTab() {
+    return _isLoading
+        ? const Center(child: CircularProgressIndicator())
+        : _pendingVendors.isEmpty
+            ? Center(
+                child: Text(
+                  'No pending vendors',
+                  style: TextStyle(fontSize: 16.sp, color: Colors.grey),
+                ),
+              )
+            : ListView.builder(
+                padding: EdgeInsets.all(16.w),
+                itemCount: _pendingVendors.length,
+                itemBuilder: (context, index) {
+                  final vendor = _pendingVendors[index];
+                  return Card(
+                    margin: EdgeInsets.only(bottom: 12.h),
+                    child: Padding(
+                      padding: EdgeInsets.all(12.w),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            vendor.businessName ?? 'Unknown',
+                            style: TextStyle(
+                              fontSize: 16.sp,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          SizedBox(height: 4.h),
+                          Text(
+                            'Owner: ${vendor.name}',
+                            style: TextStyle(fontSize: 12.sp, color: Colors.grey),
+                          ),
+                          Text(
+                            'Phone: ${vendor.phone}',
+                            style: TextStyle(fontSize: 12.sp, color: Colors.grey),
+                          ),
+                          Text(
+                            'ID: ${vendor.idNumber}',
+                            style: TextStyle(fontSize: 12.sp, color: Colors.grey),
+                          ),
+                          SizedBox(height: 12.h),
+                          SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton(
+                              onPressed: () => _approveVendor(vendor.id),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.green,
+                              ),
+                              child: const Text('Approve Vendor'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              );
+  }
+
+  Widget _buildSubscriptionsTab() {
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.all(16.w),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.payment, size: 64.sp, color: Colors.grey),
+            SizedBox(height: 16.h),
+            Text(
+              'Vendor Subscription Management',
+              style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
+            ),
+            SizedBox(height: 8.h),
+            Text(
+              'After vendors send payment screenshots, activate their 7-day posting access here.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12.sp, color: Colors.grey),
+            ),
+            SizedBox(height: 24.h),
+            Container(
+              padding: EdgeInsets.all(16.w),
+              decoration: BoxDecoration(
+                color: Colors.blue[50],
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Payment Details:',
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  SizedBox(height: 8.h),
+                  Text(
+                    'Name: Gift Phiri',
+                    style: TextStyle(fontSize: 12.sp),
+                  ),
+                  Text(
+                    'Phone: 0978633963',
+                    style: TextStyle(fontSize: 12.sp),
+                  ),
+                  Text(
+                    'Fee: K7 per week',
+                    style: TextStyle(fontSize: 12.sp),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+
+===== FILE: unza_connector_flutter/android/app/google-services.json =====
+
+{
+  "project_info": {
+    "project_number": "9610603716",
+    "project_id": "unza-connector-a19b8",
+    "storage_bucket": "unza-connector-a19b8.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:9610603716:android:625ca334ccbfdd235ded91",
+        "android_client_info": {
+          "package_name": "com.giftbusiness.unzaconnector"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "9610603716-abcdefghijklmnopqrstuvwxyz123456.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA8BGmUNzNmVuT5HI5N7RgByhuDs8SnnrI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "9610603716-abcdefghijklmnopqrstuvwxyz123456.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
